@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hacker News Reader</title>
+  <meta name="description" content="A fast, dark-mode reader for Hacker News.">
+  <meta name="theme-color" content="#131313">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script>
+    try {
+      if (localStorage.getItem('nightline-theme') === 'light') {
+        document.documentElement.dataset.theme = 'light'
+      }
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="bar-inner">
+      <a class="brand" href="./" aria-label="Hacker News home">
+        <img src="icons/icon.svg" alt="" width="34" height="34">
+        Hacker News
+      </a>
+
+      <nav aria-label="Story sections">
+        <button type="button" data-feed="top" class="is-active">Top</button>
+        <button type="button" data-feed="new">New</button>
+        <button type="button" data-feed="best">Best</button>
+        <button type="button" data-feed="ask">Ask</button>
+        <button type="button" data-feed="show">Show</button>
+        <button type="button" data-feed="jobs">Jobs</button>
+        <button type="button" data-feed="saved">Saved<span id="savedCount" hidden></span></button>
+      </nav>
+
+      <div class="search-wrap" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <circle cx="9" cy="9" r="6"></circle>
+          <path d="m13.5 13.5 3.5 3.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Filter stories" autocomplete="off" spellcheck="false" aria-label="Filter loaded stories">
+        <kbd aria-hidden="true">/</kbd>
+        <button id="clearSearch" class="clear-search" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="refreshButton" class="icon-button" type="button" title="Refresh stories (R)" aria-label="Refresh stories">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M16.7 10a6.7 6.7 0 1 1-1.96-4.72"></path>
+            <path d="M16.8 3.4v4h-4"></path>
+          </svg>
+        </button>
+        <button id="shortcuts" class="icon-button" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1.5" y="5" width="21" height="14" rx="2"/>
+            <path d="M5.5 9h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1M5.5 12.3h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1M8.5 15.6h7"/>
+          </svg>
+        </button>
+        <button id="themeToggle" class="icon-button" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="sun-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="10" r="4"></circle>
+            <path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M15.8 4.2l-1.4 1.4M5.6 14.4l-1.4 1.4"></path>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M16.4 12.2A6.8 6.8 0 0 1 7.8 3.6a6.8 6.8 0 1 0 8.6 8.6Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <h1 id="feedTitle" class="sr-only">Top stories</h1>
+    <div id="statusBanner" class="status-banner" role="status" hidden></div>
+    <section id="storyList" aria-labelledby="feedTitle" aria-live="polite" aria-busy="true"></section>
+    <div class="feed-stats" aria-live="polite">
+      <span id="visibleCount">0 stories</span>
+      <span id="lastUpdated"></span>
+    </div>
+    <div id="sentinel" class="load-sentinel">
+      <button id="loadMoreButton" class="secondary-button" type="button">Load more stories</button>
+    </div>
+  </main>
+
+  <dialog id="storyPanel" class="story-panel" aria-labelledby="panelTitle">
+    <article class="panel-card">
+      <header class="panel-header">
+        <button type="button" data-close-panel autofocus>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
+          <span id="panelBack">Back</span>
+        </button>
+        <button id="panelCopy" type="button">Copy link</button>
+        <button id="panelSave" type="button">Save</button>
+      </header>
+
+      <h2 id="panelTitle"></h2>
+      <div id="panelMeta" class="panel-meta"></div>
+      <div id="panelText" class="story-text" hidden></div>
+      <div class="comments-heading">
+        <h3 id="commentsHeading">Comments <span id="commentCount"></span></h3>
+        <a id="panelHN" target="_blank" rel="noopener noreferrer">View on HN ↗</a>
+      </div>
+      <section id="commentsList" aria-labelledby="commentsHeading"></section>
+    </article>
+  </dialog>
+
+  <dialog id="shortcutDialog" class="shortcut-dialog" aria-labelledby="shortcutTitle">
+    <div class="dialog-header">
+      <h2 id="shortcutTitle">Keyboard shortcuts</h2>
+      <button class="icon-button" type="button" data-close-shortcuts aria-label="Close shortcuts">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="m5 5 10 10M15 5 5 15"></path>
+        </svg>
+      </button>
+    </div>
+    <dl class="shortcut-list">
+      <div><dt><kbd>/</kbd></dt><dd>Filter stories</dd></div>
+      <div><dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Move selection down or up</dd></div>
+      <div><dt><kbd>O</kbd></dt><dd>Open selected story</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Open comments</dd></div>
+      <div><dt><kbd>S</kbd></dt><dd>Save selected story</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Refresh feed</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close panel or dialog</dd></div>
+    </dl>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <a href="https://news.ycombinator.com/">Hacker News</a>
+    <a href="https://github.com/pepethebot/hn-reader">Source</a>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
